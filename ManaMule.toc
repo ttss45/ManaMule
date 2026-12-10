@@ -2,7 +2,7 @@
 ## Title: ManaMule
 ## Notes: Fills trades with conjured water and food by class, and counts how much you've fed each player.
 ## Author: Vanillahype
-## Version: 1.0.2
+## Version: 1.0.3
 ## SavedVariables: ManaMuleDB
 
 ManaMule.lua

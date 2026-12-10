@@ -374,7 +374,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
     elseif event == "UI_INFO_MESSAGE" then
         if isTradeComplete(...) then tradeCompleted() end
     elseif event == "PLAYER_LOGIN" then
-        db()
+        db().debug = nil -- left over from a temporary tooltip recorder in an unreleased build
     end
 end)
 for _, event in ipairs({ "PLAYER_LOGIN", "TRADE_SHOW", "TRADE_CLOSED", "TRADE_PLAYER_ITEM_CHANGED",
@@ -420,14 +420,30 @@ end
 -- to land after Questie) left every rebuild one frame without it, so the tooltip flickered between
 -- two sizes. Questie adds nothing to player tooltips, so there's nothing to wait for here.
 -- "added" makes sure the line goes in once per build even if the post-call runs twice.
+--
+-- Hovering a raid frame, the game first builds the tooltip with the unit hidden (a secret value),
+-- then rebuilds it for "mouseover" a moment later. Skipping the first build made the tooltip jump
+-- from short to tall on every hover, so when the unit is hidden we go by the GUID in the tooltip
+-- data or, failing that, the name on the tooltip's first line.
 local added = false
 
 local function addLine(tooltip, data)
     if added then return end
+    local guid = data and safe(data.guid) and type(data.guid) == "string" and data.guid or nil
+    local name
     local _, unit = tooltip:GetUnit()
-    if not safe(unit) or not unit or not UnitIsPlayer(unit) then return end
-    local guid = data and safe(data.guid) and data.guid or unitGUID(unit)
-    local rec = lookup(guid, cleanName(unitName(unit)))
+    if safe(unit) and unit then
+        local isPlayer = UnitIsPlayer(unit)
+        if safe(isPlayer) and not isPlayer then return end
+        guid = guid or unitGUID(unit)
+        name = cleanName(unitName(unit))
+    end
+    if guid and not guid:find("^Player%-") then return end -- an NPC, pet, etc.
+    if not guid and not name then
+        local first = _G[tooltip:GetName() .. "TextLeft1"]
+        name = first and cleanName(first:GetText())
+    end
+    local rec = lookup(guid, name)
     if not rec or (rec.water + rec.food) <= 0 then return end
     added = true
     tooltip:AddDoubleLine("Fed by you:", statsText(rec), BLUE[1], BLUE[2], BLUE[3], 1, 1, 1)

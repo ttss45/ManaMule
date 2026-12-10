@@ -20,6 +20,8 @@
     wasn't visible (merged into the GUID record later).
   - Tooltip line via `TooltipDataProcessor`, added immediately (not deferred: player tooltips rebuild
     constantly and a one-frame delay made them flicker; Questie adds nothing to player tooltips).
+    Raid-frame hovers first build the tooltip with a secret unit, then rebuild it for `mouseover`;
+    for the first build the player is found by the data GUID or the name on line 1.
 - No automated tests; changes are verified in game.
 
 ## Related

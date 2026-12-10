@@ -48,6 +48,10 @@ local function number(n)
     return BreakUpLargeNumbers and BreakUpLargeNumbers(n) or tostring(n)
 end
 
+local function plural(n, one, many)
+    return number(n) .. " " .. (n == 1 and one or many)
+end
+
 ---------------------------------------------------------------------------------------------------
 -- Saved data: ManaMuleDB.players[key] = { name, class, water, food, trades, last }
 -- key is the player's GUID ("Player-...") when the game shows it, otherwise "name:<lowercase name>".
@@ -301,6 +305,8 @@ local function tradeCompleted()
     rec.food = rec.food + t.food
     rec.trades = rec.trades + 1
     rec.last = time()
+    print(("Counted %d water, %d food for %s (%s in total)."):format(t.water, t.food,
+        rec.name or "?", plural(rec.trades, "trade", "trades")))
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -349,14 +355,15 @@ frame:SetScript("OnEvent", function(_, event, ...)
             if partner.name then trade.partner = partner end
         end
         -- Once I've accepted, my items can't change without the game resetting my accept, so the
-        -- snapshot is frozen: the trade slots emptying out as the trade completes don't count.
+        -- snapshot is frozen (see the AcceptTrade hook below): the trade slots emptying out as the
+        -- trade completes must not count as me taking the items back.
         if event == "TRADE_ACCEPT_UPDATE" then
             local playerAccepted = ...
-            snapshot()
-            trade.frozen = safe(playerAccepted) and (playerAccepted == 1 or playerAccepted == true)
-        elseif not trade.frozen then
-            snapshot()
+            if not (safe(playerAccepted) and (playerAccepted == 1 or playerAccepted == true)) then
+                trade.frozen = false -- my accept was reset; items may change again
+            end
         end
+        if not trade.frozen then snapshot() end
     elseif event == "TRADE_CLOSED" then
         -- "Trade complete" can arrive just before or just after the window closes; keep the last
         -- snapshot a moment so either order works, then forget it.
@@ -375,6 +382,16 @@ for _, event in ipairs({ "PLAYER_LOGIN", "TRADE_SHOW", "TRADE_CLOSED", "TRADE_PL
     frame:RegisterEvent(event)
 end
 
+-- Freeze the snapshot the moment I click Trade. If the other player accepted first, my click
+-- completes the trade at once and the game may never send an "I accepted" update, so waiting
+-- for TRADE_ACCEPT_UPDATE would read the slots after they've already been emptied.
+hooksecurefunc("AcceptTrade", function()
+    if trade and not trade.frozen and TradeFrame and TradeFrame:IsShown() then
+        snapshot()
+        trade.frozen = true
+    end
+end)
+
 ---------------------------------------------------------------------------------------------------
 -- Tooltip: "Fed by you:  120 water, 40 food (7 trades)"
 ---------------------------------------------------------------------------------------------------
@@ -391,10 +408,6 @@ local function lookup(guid, name)
             if key:find("^Player%-") and rec.name and sameName(rec.name, name) then return rec end
         end
     end
-end
-
-local function plural(n, one, many)
-    return number(n) .. " " .. (n == 1 and one or many)
 end
 
 local function statsText(rec)

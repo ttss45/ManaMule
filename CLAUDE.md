@@ -15,7 +15,7 @@
     stacks into the trade with `C_Container.SplitContainerItem` + `ClickTradeButton`. Class amounts
     are `CLASS_RULES` (ForeverConsumables' defaults).
   - Counting: my trade slots are snapshotted on `TRADE_PLAYER_ITEM_CHANGED`/`TRADE_ACCEPT_UPDATE`
-    (frozen while I've accepted) and saved only on the "Trade complete" `UI_INFO_MESSAGE`.
+    (frozen from the moment I click Trade, via an `AcceptTrade` hook) and saved only on the "Trade complete" `UI_INFO_MESSAGE`.
   - `ManaMuleDB.players[key]`: key is the `Player-...` GUID, or `name:<lowercase name>` when the GUID
     wasn't visible (merged into the GUID record later).
   - Tooltip line via `TooltipDataProcessor`, deferred one frame so it lands after Questie's lines.

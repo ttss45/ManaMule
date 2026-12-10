@@ -415,26 +415,26 @@ local function statsText(rec)
         plural(rec.trades, "trade", "trades"))
 end
 
--- The line goes in one frame later so it lands after Questie's lines; "build" counts tooltip
--- rebuilds so a line meant for a tooltip that was cleared in the meantime is dropped.
-local build = 0
+-- The line is added right away, in the same pass that builds the tooltip. Player tooltips are
+-- rebuilt continually while hovered; adding the line a frame later (as TooltipCursor does for mobs,
+-- to land after Questie) left every rebuild one frame without it, so the tooltip flickered between
+-- two sizes. Questie adds nothing to player tooltips, so there's nothing to wait for here.
+-- "added" makes sure the line goes in once per build even if the post-call runs twice.
+local added = false
 
 local function addLine(tooltip, data)
+    if added then return end
     local _, unit = tooltip:GetUnit()
     if not safe(unit) or not unit or not UnitIsPlayer(unit) then return end
     local guid = data and safe(data.guid) and data.guid or unitGUID(unit)
     local rec = lookup(guid, cleanName(unitName(unit)))
     if not rec or (rec.water + rec.food) <= 0 then return end
-    local mine = build
-    C_Timer.After(0, function()
-        if build ~= mine or not tooltip:IsShown() then return end
-        build = build + 1 -- once per build, even if the post-call ran twice
-        tooltip:AddDoubleLine("Fed by you:", statsText(rec), BLUE[1], BLUE[2], BLUE[3], 1, 1, 1)
-        tooltip:Show()
-    end)
+    added = true
+    tooltip:AddDoubleLine("Fed by you:", statsText(rec), BLUE[1], BLUE[2], BLUE[3], 1, 1, 1)
+    tooltip:Show() -- resize to fit the new line
 end
 
-GameTooltip:HookScript("OnTooltipCleared", function() build = build + 1 end)
+GameTooltip:HookScript("OnTooltipCleared", function() added = false end)
 
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tooltip, data)

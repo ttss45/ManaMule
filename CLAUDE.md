@@ -18,7 +18,8 @@
     (frozen from the moment I click Trade, via an `AcceptTrade` hook) and saved only on the "Trade complete" `UI_INFO_MESSAGE`.
   - `ManaMuleDB.players[key]`: key is the `Player-...` GUID, or `name:<lowercase name>` when the GUID
     wasn't visible (merged into the GUID record later).
-  - Tooltip line via `TooltipDataProcessor`, deferred one frame so it lands after Questie's lines.
+  - Tooltip line via `TooltipDataProcessor`, added immediately (not deferred: player tooltips rebuild
+    constantly and a one-frame delay made them flicker; Questie adds nothing to player tooltips).
 - No automated tests; changes are verified in game.
 
 ## Related

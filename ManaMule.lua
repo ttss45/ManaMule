@@ -305,8 +305,8 @@ local function tradeCompleted()
     rec.food = rec.food + t.food
     rec.trades = rec.trades + 1
     rec.last = time()
-    print(("Counted %d water, %d food for %s (%s in total)."):format(t.water, t.food,
-        rec.name or "?", plural(rec.trades, "trade", "trades")))
+    print(("Counted %d water, %d food for %s. Total: %s water, %s food over %s."):format(t.water, t.food,
+        rec.name or "?", number(rec.water), number(rec.food), plural(rec.trades, "trade", "trades")))
 end
 
 ---------------------------------------------------------------------------------------------------
